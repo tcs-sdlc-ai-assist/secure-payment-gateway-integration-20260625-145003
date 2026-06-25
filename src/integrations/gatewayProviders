@@ -1,0 +1,101 @@
+// src/integrations/gatewayProviders/index.ts
+
+import { RazorpayProvider } from './razorpay.provider';
+import { StripeProvider } from './stripe.provider';
+import { PaytmProvider } from './paytm.provider';
+
+// --- Types for Gateway Adapter Interface ---
+
+export interface InitiatePaymentArgs {
+  amount: number;
+  currency: string;
+  customer: {
+    id: string;
+    email: string;
+    name?: string;
+    phone?: string;
+  };
+  metadata?: Record<string, any>;
+}
+
+export interface InitiatePaymentResult {
+  gatewayPaymentId: string;
+  status: string;
+  redirectUrl?: string;
+  rawResponse: any;
+}
+
+export interface RefundPaymentArgs {
+  gatewayPaymentId: string;
+  amount: number;
+  reason?: string;
+  metadata?: Record<string, any>;
+}
+
+export interface RefundPaymentResult {
+  refundId: string;
+  status: string;
+  amount: number;
+  rawResponse: any;
+}
+
+export interface SettlePaymentArgs {
+  gatewayPaymentId: string;
+  amount: number;
+  metadata?: Record<string, any>;
+}
+
+export interface SettlePaymentResult {
+  status: string;
+  rawResponse: any;
+}
+
+export interface GetPaymentStatusArgs {
+  gatewayPaymentId: string;
+  metadata?: Record<string, any>;
+}
+
+export interface GetPaymentStatusResult {
+  status: string;
+  rawResponse: any;
+}
+
+// --- GatewayProvider Interface ---
+
+export interface GatewayProvider {
+  initiatePayment(args: InitiatePaymentArgs): Promise<InitiatePaymentResult>;
+  refundPayment(args: RefundPaymentArgs): Promise<RefundPaymentResult>;
+  settlePayment(args: SettlePaymentArgs): Promise<SettlePaymentResult>;
+  getPaymentStatus(args: GetPaymentStatusArgs): Promise<GetPaymentStatusResult>;
+}
+
+// --- Factory for Gateway Providers ---
+
+const PROVIDERS: Record<string, GatewayProvider> = {
+  razorpay: new RazorpayProvider(),
+  stripe: new StripeProvider(),
+  paytm: new PaytmProvider(),
+  // Add more providers here as needed
+};
+
+/**
+ * Factory for retrieving the correct gateway provider.
+ * Throws if provider is not supported.
+ */
+export class GatewayProviderFactory {
+  static getProvider(gateway: string): GatewayProvider {
+    const key = gateway.toLowerCase();
+    if (!PROVIDERS[key]) {
+      throw new Error(`Payment gateway '${gateway}' is not supported.`);
+    }
+    return PROVIDERS[key];
+  }
+}
+
+// --- Export all for integration ---
+
+export {
+  RazorpayProvider,
+  StripeProvider,
+  PaytmProvider,
+};
